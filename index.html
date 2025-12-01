@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,27 +14,27 @@
             color: #eee;
             padding: 40px 20px;
         }
-        
+
         .container {
             max-width: 1000px;
             margin: 0 auto;
         }
-        
+
         header {
             text-align: center;
             margin-bottom: 60px;
         }
-        
+
         h1 {
             font-size: 3em;
             margin: 0 0 20px 0;
         }
-        
+
         .tagline {
             font-size: 1.3em;
             opacity: 0.9;
         }
-        
+
         .notice {
             background: rgba(76, 175, 80, 0.1);
             border: 2px solid rgba(76, 175, 80, 0.3);
@@ -42,19 +43,19 @@
             margin: 40px 0;
             text-align: center;
         }
-        
+
         .notice h2 {
             margin-top: 0;
             color: #4caf50;
         }
-        
+
         .examples-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 20px;
             margin: 40px 0;
         }
-        
+
         .example-card {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -65,30 +66,30 @@
             color: #eee;
             display: block;
         }
-        
+
         .example-card:hover {
             background: rgba(255, 255, 255, 0.1);
             border-color: #4caf50;
         }
-        
+
         .example-number {
             font-size: 2em;
             font-weight: bold;
             margin-bottom: 10px;
             opacity: 0.7;
         }
-        
+
         .example-title {
             font-size: 1.5em;
             font-weight: bold;
             margin-bottom: 10px;
         }
-        
+
         .example-description {
             opacity: 0.9;
             line-height: 1.6;
         }
-        
+
         .status-badge {
             display: inline-block;
             padding: 4px 12px;
@@ -97,19 +98,19 @@
             margin-top: 10px;
             font-weight: 600;
         }
-        
+
         .status-ready {
             background: rgba(76, 175, 80, 0.2);
             border: 1px solid rgba(76, 175, 80, 0.5);
             color: #4caf50;
         }
-        
+
         .status-coming {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.2);
             color: rgba(255, 255, 255, 0.5);
         }
-        
+
         .instructions-section {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -117,30 +118,30 @@
             padding: 30px;
             margin: 40px 0;
         }
-        
+
         .instructions-section h2 {
             margin-top: 0;
         }
-        
+
         .instructions-section ul {
             line-height: 2;
         }
-        
+
         .instructions-section li {
             margin: 10px 0;
         }
-        
+
         .ip-footer {
             padding: 20px 30px;
             margin: 60px 0 20px 0;
             text-align: center;
         }
-        
+
         .ip-footer p {
             margin: 0 0 15px 0;
             color: #ffffff;
         }
-        
+
         .ip-address-container {
             display: flex;
             align-items: center;
@@ -148,7 +149,7 @@
             gap: 15px;
             flex-wrap: wrap;
         }
-        
+
         .ip-address {
             font-family: 'Courier New', monospace;
             font-size: 1.3em;
@@ -159,7 +160,7 @@
             color: #4caf50;
             user-select: all;
         }
-        
+
         .copy-btn {
             background: #2196F3;
             color: white;
@@ -170,48 +171,49 @@
             font-size: 1em;
             transition: background 0.2s;
         }
-        
+
         .copy-btn:hover {
             background: #1976D2;
         }
-        
+
         .copy-btn:active {
             background: #0D47A1;
         }
-        
+
         .copy-btn.copied {
             background: #4caf50;
         }
-        
+
         @media (max-width: 768px) {
             h1 {
                 font-size: 2em;
             }
-            
+
             .tagline {
                 font-size: 1.1em;
             }
-            
+
             .examples-grid {
                 grid-template-columns: 1fr;
             }
-            
+
             .ip-address {
                 font-size: 1.1em;
             }
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <header>
             <h1>Musical Instruments on the Web</h1>
             <p class="tagline">Sandbox to create you own instrument</p>
         </header>
-      
-        
+
+
         <h2 style="margin: 40px 0 20px 0;">🎨 Your Projects</h2>
-        
+
         <div class="examples-grid">
             <!-- Student Project Space -->
             <a href="projects/index.html" class="example-card" style="border: 2px solid #4caf50;">
@@ -222,21 +224,21 @@
                 <span class="status-badge status-ready">Go to page</span>
             </a>
         </div>
-        
+
         <h2 style="margin: 40px 0 20px 0;">🎹 Examples</h2>
-        
+
         <div class="examples-grid">
             <!-- Example 1 -->
             <a href="examples/01-play-a-beep/index.html" class="example-card">
                 <div class="example-number">01</div>
                 <div class="example-title">Play a Beep</div>
                 <div class="example-description">
-                    Learn how to make sounds using mouse clicks, keyboard, or MIDI devices. 
+                    Learn how to make sounds using mouse clicks, keyboard, or MIDI devices.
                     Includes visual feedback and multiple input methods.
                 </div>
                 <span class="status-badge status-ready">✅ Ready</span>
             </a>
-            
+
             <!-- Example 2 -->
             <a href="examples/02-theremin/index.html" class="example-card">
                 <div class="example-number">02</div>
@@ -247,7 +249,7 @@
                 </div>
                 <span class="status-badge status-ready">✅ Ready</span>
             </a>
-            
+
             <!-- Example 3 -->
             <a href="examples/03-polyphony/index.html" class="example-card">
                 <div class="example-number">03</div>
@@ -258,7 +260,7 @@
                 </div>
                 <span class="status-badge status-ready">✅ Ready</span>
             </a>
-            
+
             <!-- Example 4 -->
             <a href="examples/04-step-sequencer/index.html" class="example-card">
                 <div class="example-number">04</div>
@@ -269,19 +271,30 @@
                 </div>
                 <span class="status-badge status-ready">✅ Ready</span>
             </a>
-            
+
             <!-- Example 5 -->
             <a href="examples/05-game-of-life-sequencer/index.html" class="example-card">
                 <div class="example-number">05</div>
                 <div class="example-title">Game of Life Sequencer</div>
                 <div class="example-description">
-                    Generative step sequencer using Conway's Game of Life. 
+                    Generative step sequencer using Conway's Game of Life.
                     16 rows (2 octaves) evolve when playhead reaches the end.
                 </div>
                 <span class="status-badge status-ready">✅ Ready</span>
             </a>
+
+            <!-- Example 6 -->
+            <a href="examples/06-camera-mimu/index.html" class="example-card">
+                <div class="example-number">06</div>
+                <div class="example-title">Camera MiMu Gloves</div>
+                <div class="example-description">
+                    Theremin-like instrument controlled by single hand gestures.
+                    Vertical = Pitch, Horizontal = Volume. Open/Close to Play/Stop.
+                </div>
+                <span class="status-badge status-ready">✅ Ready</span>
+            </a>
         </div>
-        
+
         <div class="instructions-section">
             <h2>💡 Tips for Success</h2>
             <ul>
@@ -293,7 +306,7 @@
                 <li>Read the <code>README.md</code> file for detailed documentation</li>
             </ul>
         </div>
-        
+
         <div class="instructions-section">
             <h2>🔧 Using with AI Tools (ChatGPT, Claude, etc.)</h2>
             <br>
@@ -307,9 +320,9 @@
                 <li>Ask questions like: "How do I change the sound?", "Can you add a reverb effect?", etc.</li>
             </ol>
         </div>
-        
+
         <h2 style="margin: 40px 0 20px 0;">🎨 Reference Projects</h2>
-        
+
         <div class="examples-grid">
             <!-- MIDI 2 Reference -->
             <a href="references/midi2/index.html" class="example-card">
@@ -320,7 +333,7 @@
                 </div>
                 <span class="status-badge status-ready">🎨 Reference</span>
             </a>
-            
+
             <!-- Binaural Tuner Reference -->
             <a href="references/binaural-tuner/index.html" class="example-card">
                 <div class="example-title">Binaural Tuner</div>
@@ -331,7 +344,7 @@
                 <span class="status-badge status-ready">🎨 Reference</span>
             </a>
         </div>
-        
+
         <!-- Local IP Address Footer -->
         <div class="ip-footer">
             <p>Link to share (everyone on the same WiFi network can access it):</p>
@@ -341,7 +354,7 @@
             </div>
         </div>
     </div>
-    
+
     <script>
         // Detect local IP address
         async function getLocalIP() {
@@ -350,14 +363,14 @@
                 const pc = new RTCPeerConnection({
                     iceServers: []
                 });
-                
+
                 // Create a dummy data channel
                 pc.createDataChannel('');
-                
+
                 // Create and set local description
                 const offer = await pc.createOffer();
                 await pc.setLocalDescription(offer);
-                
+
                 // Parse the SDP to get local IP
                 return new Promise((resolve) => {
                     pc.onicecandidate = (event) => {
@@ -365,7 +378,7 @@
                             const candidate = event.candidate.candidate;
                             const ipRegex = /([0-9]{1,3}(\.[0-9]{1,3}){3})/;
                             const match = candidate.match(ipRegex);
-                            
+
                             if (match && match[1]) {
                                 const ip = match[1];
                                 // Filter out localhost IPs
@@ -376,7 +389,7 @@
                             }
                         }
                     };
-                    
+
                     // Timeout after 3 seconds
                     setTimeout(() => {
                         pc.close();
@@ -388,12 +401,12 @@
                 return null;
             }
         }
-        
+
         // Display the local IP with full URL
         async function displayLocalIP() {
             const ipElement = document.getElementById('localIpAddress');
             const localIP = await getLocalIP();
-            
+
             if (localIP) {
                 const port = window.location.port ? ':' + window.location.port : '';
                 const url = `http://${localIP}${port}${window.location.pathname}`;
@@ -404,18 +417,18 @@
                 ipElement.textContent = `http://${window.location.hostname}${port}${window.location.pathname}`;
             }
         }
-        
+
         // Copy IP address to clipboard
         function copyIpAddress() {
             const ipElement = document.getElementById('localIpAddress');
             const copyBtn = document.getElementById('copyBtn');
-            
+
             // Copy to clipboard
             navigator.clipboard.writeText(ipElement.textContent).then(() => {
                 // Visual feedback
                 copyBtn.textContent = '✓ Copied!';
                 copyBtn.classList.add('copied');
-                
+
                 // Reset button after 2 seconds
                 setTimeout(() => {
                     copyBtn.textContent = 'Copy URL';
@@ -426,10 +439,10 @@
                 alert('Failed to copy. Please select and copy manually.');
             });
         }
-        
+
         // Run on page load
         displayLocalIP();
     </script>
 </body>
-</html>
 
+</html>

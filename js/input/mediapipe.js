@@ -11,14 +11,14 @@
  *   await inputManager.enableInput('mediapipe', {
  *       lineY: 0.5,           // Line position (0-1)
  *       fingerTips: [8],      // Which fingers (8 = index)
- *       triggerMode: 'cross'  // 'cross' | 'continuous'
+ *       triggerMode: 'cross'  // 'cross' | 'continuous' | 'theremin'
  *   });
  */
 
 class MediaPipeInput {
     constructor(manager, config = {}) {
         this.manager = manager;
-        
+
         // Configuration
         this.config = {
             lineY: config.lineY || 0.5,              // Horizontal line position (0-1)
@@ -33,7 +33,7 @@ class MediaPipeInput {
             videoWidth: config.videoWidth || 640,
             videoHeight: config.videoHeight || 480
         };
-        
+
         // State
         this.hands = null;
         this.camera = null;
@@ -42,7 +42,7 @@ class MediaPipeInput {
         this.canvasCtx = null;
         this.previousPositions = {};  // Track finger Y positions
         this.activeNotes = new Set(); // Track which notes are playing
-        
+
         // Visual elements
         this.overlay = null;
     }
@@ -67,14 +67,18 @@ class MediaPipeInput {
             if (typeof Hands === 'undefined') {
                 throw new Error('MediaPipe Hands library not loaded. Please include the MediaPipe CDN scripts.');
             }
+            if (typeof Camera === 'undefined') {
+                throw new Error('MediaPipe Camera library not loaded. Please include the MediaPipe CDN scripts.');
+            }
 
             // Create video element
             this.createVideoElement();
-            
+
             // Create overlay canvas
             this.createOverlay();
 
             // Initialize MediaPipe Hands
+            console.log('Creating Hands instance...');
             this.hands = new Hands({
                 locateFile: (file) => {
                     return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
@@ -91,6 +95,7 @@ class MediaPipeInput {
             this.hands.onResults((results) => this.onResults(results));
 
             // Initialize camera
+            console.log('Creating Camera instance...');
             this.camera = new Camera(this.videoElement, {
                 onFrame: async () => {
                     await this.hands.send({ image: this.videoElement });
@@ -99,6 +104,7 @@ class MediaPipeInput {
                 height: this.config.videoHeight
             });
 
+            console.log('Starting Camera...');
             await this.camera.start();
 
             console.log('✅ MediaPipe Hand Tracking initialized!');
@@ -118,7 +124,7 @@ class MediaPipeInput {
         this.videoElement = document.createElement('video');
         this.videoElement.style.display = 'none'; // Hidden - we'll draw to canvas
         document.body.appendChild(this.videoElement);
-        
+
         // Create canvas for video + debug overlay
         this.videoCanvas = document.createElement('canvas');
         this.videoCanvas.style.cssText = `
@@ -192,28 +198,28 @@ class MediaPipeInput {
 
         // Save context state
         ctx.save();
-        
+
         // Clear canvas
         ctx.clearRect(0, 0, width, height);
-        
+
         // Flip horizontally for mirror effect
         ctx.translate(width, 0);
         ctx.scale(-1, 1);
-        
+
         // Draw video frame
         ctx.drawImage(results.image, 0, 0, width, height);
-        
+
         // Draw hand skeleton if present
         if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
             for (const landmarks of results.multiHandLandmarks) {
                 // Draw connections (bones)
                 this.drawConnectors(ctx, landmarks, width, height);
-                
+
                 // Draw landmarks (joints)
                 this.drawLandmarks(ctx, landmarks, width, height);
             }
         }
-        
+
         // Restore context
         ctx.restore();
     }
@@ -237,7 +243,7 @@ class MediaPipeInput {
         connections.forEach(([start, end]) => {
             const startPoint = landmarks[start];
             const endPoint = landmarks[end];
-            
+
             ctx.beginPath();
             ctx.moveTo(startPoint.x * width, startPoint.y * height);
             ctx.lineTo(endPoint.x * width, endPoint.y * height);
@@ -252,12 +258,12 @@ class MediaPipeInput {
         landmarks.forEach((landmark, index) => {
             const x = landmark.x * width;
             const y = landmark.y * height;
-            
+
             // Fingertips are larger and different color
             const isFingertip = [4, 8, 12, 16, 20].includes(index);
             const radius = isFingertip ? 5 : 3;
             const color = isFingertip ? '#ff0000' : '#ffffff';
-            
+
             ctx.beginPath();
             ctx.arc(x, y, radius, 0, 2 * Math.PI);
             ctx.fillStyle = color;
@@ -274,16 +280,22 @@ class MediaPipeInput {
     processHand(hand) {
         this.config.fingerTips.forEach(tipIndex => {
             const tip = hand[tipIndex];
-            
+
             if (!tip) return;
 
             // FLIP X axis - MediaPipe is mirrored, so flip it back
             const flippedX = 1 - tip.x;
-            
+
             // Convert normalized coords (0-1) to screen coords
             const screenX = flippedX * window.innerWidth;
             const screenY = tip.y * window.innerHeight;
             const lineYPixels = this.config.lineY * window.innerHeight;
+
+            // Theremin mode (continuous tracking)
+            if (this.config.triggerMode === 'theremin') {
+                this.processThereminHand(hand);
+                return;
+            }
 
             // Check if finger crossed the line
             const crossed = this.checkLineCrossing(tipIndex, tip.y);
@@ -305,7 +317,7 @@ class MediaPipeInput {
      */
     checkLineCrossing(fingerIndex, currentY) {
         const prevY = this.previousPositions[fingerIndex];
-        
+
         // Store current position for next frame
         this.previousPositions[fingerIndex] = currentY;
 
@@ -352,6 +364,73 @@ class MediaPipeInput {
     }
 
     /**
+     * Process hand for Theremin mode (continuous)
+     */
+    processThereminHand(hand) {
+        // Use Index finger (8) for position
+        const indexTip = hand[8];
+        if (!indexTip) return;
+
+        // FLIP X axis
+        const flippedX = 1 - indexTip.x;
+
+        // Check if hand is open or closed (simple heuristic)
+        // Check distance of fingertips to wrist (0)
+        const wrist = hand[0];
+        const tips = [8, 12, 16, 20]; // Index, Middle, Ring, Pinky
+
+        let totalDist = 0;
+        tips.forEach(t => {
+            const tip = hand[t];
+            const d = Math.sqrt(Math.pow(tip.x - wrist.x, 2) + Math.pow(tip.y - wrist.y, 2));
+            totalDist += d;
+        });
+
+        const avgDist = totalDist / tips.length;
+        // Threshold found experimentally - usually > 0.2 is open, < 0.15 is closed
+        const isOpen = avgDist > 0.2;
+
+        // Draw visual feedback
+        const screenX = flippedX * window.innerWidth;
+        const screenY = indexTip.y * window.innerHeight;
+
+        this.drawThereminVisuals(screenX, screenY, isOpen);
+
+        // Emit continuous event
+        this.manager.emitMusicalEvent('gesture', {
+            x: flippedX,
+            y: indexTip.y,
+            isOpen: isOpen,
+            hand: 'right' // Assuming one hand for now
+        });
+    }
+
+    /**
+     * Draw visuals for Theremin mode
+     */
+    drawThereminVisuals(x, y, isOpen) {
+        const ctx = this.canvasCtx;
+
+        // Draw cursor
+        ctx.beginPath();
+        ctx.arc(x, y, isOpen ? 15 : 10, 0, 2 * Math.PI);
+        ctx.fillStyle = isOpen ? '#00ffff' : '#ff00ff';
+        ctx.fill();
+
+        // Draw ring
+        ctx.beginPath();
+        ctx.arc(x, y, isOpen ? 20 : 15, 0, 2 * Math.PI);
+        ctx.strokeStyle = isOpen ? 'rgba(0, 255, 255, 0.5)' : 'rgba(255, 0, 255, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw label
+        ctx.fillStyle = 'white';
+        ctx.font = '12px monospace';
+        ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', x + 25, y + 5);
+    }
+
+    /**
      * Draw the horizontal trigger line
      */
     drawTriggerLine() {
@@ -373,12 +452,12 @@ class MediaPipeInput {
      */
     drawFingerDot(x, y, crossed = false) {
         const ctx = this.canvasCtx;
-        
+
         ctx.beginPath();
         ctx.arc(x, y, 12, 0, 2 * Math.PI);
         ctx.fillStyle = crossed ? '#4caf50' : 'rgba(255, 255, 255, 0.5)';
         ctx.fill();
-        
+
         // Outer ring
         ctx.beginPath();
         ctx.arc(x, y, 15, 0, 2 * Math.PI);

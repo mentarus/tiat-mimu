@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+========================================
+INSTRUMENT METADATA
+========================================
+Artist: Dan Gorelick
+Date: Nov 30, 2025
+Instrument: Camera MiMu Gloves (Basic)
+Description: A theremin-like instrument controlled by hand gestures.
+             - Vertical position (Y) controls Pitch
+             - Horizontal position (X) controls Volume
+             - Open Hand = Play, Closed Hand = Stop
+
+Tags: #camera #theremin #continuous
+========================================
+-->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera MiMu Gloves (Basic)</title>
+
+    <!-- Load only visual feedback CSS -->
+    <link rel="stylesheet" href="../../css/visual-feedback.css">
+
+    <style>
+        /* Base styles */
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: #000;
+            color: #eee;
+            font-size: 16px;
+            overflow: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        p {
+            padding: 0;
+            margin: 0;
+        }
+
+        #wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #222 0%, #000 100%);
+        }
+
+        /* Start screen */
+        #start-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        #start-wrapper.hidden {
+            display: none;
+        }
+
+        #start-button {
+            font-size: 1.5rem;
+            padding: 1rem 2rem;
+            background-color: #00bcd4;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(0, 188, 212, 0.5);
+        }
+
+        #start-button:hover {
+            background-color: #00acc1;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 188, 212, 0.8);
+        }
+
+        #start-text {
+            text-align: center;
+            max-width: 600px;
+            margin: 2rem 0;
+            line-height: 1.6;
+            color: #aaa;
+        }
+
+        /* Top bar */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 999;
+            pointer-events: none;
+            /* Let clicks pass through */
+        }
+
+        .back-button {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 8px 20px;
+            text-decoration: none;
+            pointer-events: auto;
+            transition: all 0.2s;
+            backdrop-filter: blur(5px);
+        }
+
+        .back-button:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .title {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Status Display */
+        #status-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .status-label {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .status-value {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Instructions */
+        #instructions {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .key-instruction {
+            display: inline-block;
+            margin: 0 15px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        /* Loading Overlay */
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        #loading-overlay.hidden {
+            display: none;
+        }
+
+        /* Debug Log */
+        #debug-log {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 300px;
+            max-height: 200px;
+            overflow: auto;
+            background: rgba(0, 0, 0, 0.8);
+            color: #f00;
+            font-family: monospace;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 2000;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            /* Hidden by default, shown on error */
+        }
+    </style>
+</head>
+
+<body>
+    <div id="wrapper">
+        <div id="start-wrapper">
+            <button id="start-button">Start Camera</button>
+            <div id="start-text">
+                <p>Allow camera access to play.</p>
+                <p>🖐️ Open Hand = Play Sound</p>
+                <p>✊ Closed Hand = Stop Sound</p>
+                <br>
+                <p>↕️ Vertical = Pitch</p>
+                <p>↔️ Horizontal = Volume</p>
+            </div>
+        </div>
+
+        <div class="top-bar">
+            <a href="../../index.html" class="back-button">← Back</a>
+            <div class="title">Camera MiMu Gloves (Basic)</div>
+            <div style="width: 80px"></div> <!-- Spacer -->
+        </div>
+
+        <div id="status-display">
+            <div class="status-label">PITCH</div>
+            <div class="status-value" id="pitch-value">--</div>
+            <div style="height: 30px"></div>
+            <div class="status-label">VOLUME</div>
+            <div class="status-value" id="vol-value">--</div>
+        </div>
+
+        <div id="instructions">
+            <span class="key-instruction">🖐️ Open Hand to Play</span>
+            <span class="key-instruction">✊ Close Hand to Stop</span>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="hidden">
+            <div style="font-size: 2rem; margin-bottom: 1rem">⏳</div>
+            <div style="font-size: 1.2rem">Starting Camera...</div>
+            <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 0.5rem">Please allow camera access</div>
+        </div>
+
+        <!-- Debug Log -->
+        <div id="debug-log"></div>
+    </div>
+
+    <!-- External libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <!-- Sandbox modules -->
+    <script src="../../js/utils/math.js"></script>
+    <script src="../../js/audio/tone-engine.js"></script>
+    <script src="../../js/audio/audio-output-manager.js"></script>
+    <script src="../../js/visuals/visual-manager.js"></script>
+    <script src="../../js/input/input-manager.js"></script>
+    <script src="../../js/input/mediapipe.js"></script>
+
+    <script>
+        // ========================================
+        // EXAMPLE 6: CAMERA MIMU GLOVES
+        // ========================================
+
+        let outputManager, inputManager, visualManager;
+        let initialized = false;
+        let theremin = null;
+        let isPlaying = false;
+
+        const mediaPipeConfig = {
+            triggerMode: 'theremin',
+            showVideo: true,
+            showLine: false,
+            showFingerDots: false // We draw our own visuals in theremin mode
+        };
+
+        function logError(msg) {
+            const log = document.getElementById('debug-log');
+            log.style.display = 'block';
+            log.innerHTML += `<div>${msg}</div>`;
+            console.error(msg);
+        }
+
+        async function init() {
+            if (initialized) return;
+            initialized = true;
+
+            // Check for Secure Context
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                alert('Camera requires HTTPS or Localhost!');
+                logError('❌ Not a secure context. Camera blocked.');
+                return;
+            }
+
+            document.getElementById('start-wrapper').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+
+            try {
+                // Initialize Audio
+                outputManager = new AudioOutputManager();
+                await outputManager.init();
+
+                // Create Theremin Synth
+                // We access the raw ToneEngine to create a custom synth
+                // In a real app we might want to add this to AudioOutputManager, 
+                // but for this example we'll use the engine directly.
+                if (!outputManager.outputs.tonejs) {
+                    throw new Error('Tone.js engine not initialized');
+                }
+                theremin = outputManager.outputs.tonejs.createTheremin();
+
+                // Initialize Input
+                inputManager = new InputManager();
+                visualManager = new VisualManager(document.getElementById('wrapper'));
+
+                // Listen for gestures
+                inputManager.addEventListener('gesture', handleGesture);
+
+                // Start Camera
+                logError('Requesting camera...');
+                await inputManager.enableInput('mediapipe', mediaPipeConfig);
+
+                // Success!
+                document.getElementById('loading-overlay').classList.add('hidden');
+                console.log('✅ Ready!');
+
+            } catch (error) {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                alert(`Error: ${error.message}`);
+                logError(`❌ Error: ${error.message}`);
+                // Don't reload immediately so user can see error
+            }
+        }
+
+        function handleGesture(e) {
+            const { x, y, isOpen } = e.detail;
+
+            // Map Y to Frequency (Pitch)
+            const minFreq = 65;
+            const maxFreq = 1046;
+            const normalizedY = 1 - y;
+            const freq = minFreq * Math.pow(maxFreq / minFreq, normalizedY);
+
+            // Map X to Volume
+            const vol = Math.max(0, Math.min(1, x));
+
+            // Update UI
+            document.getElementById('pitch-value').textContent = Math.round(freq) + ' Hz';
+            document.getElementById('vol-value').textContent = Math.round(vol * 100) + '%';
+
+            // Control Synth
+            if (isOpen) {
+                if (!isPlaying) {
+                    theremin.start(freq);
+                    isPlaying = true;
+                    visualManager.createRipple(x * window.innerWidth, y * window.innerHeight);
+                }
+                theremin.setFrequency(freq);
+                theremin.setVolume(vol);
+
+                // Visual feedback
+                document.getElementById('status-display').style.opacity = 1;
+            } else {
+                if (isPlaying) {
+                    theremin.stop();
+                    isPlaying = false;
+                }
+                document.getElementById('status-display').style.opacity = 0.3;
+            }
+        }
+
+        // Events
+        document.getElementById('start-button').addEventListener('click', init);
+
+    </script>
+</body>
+
+</html>
