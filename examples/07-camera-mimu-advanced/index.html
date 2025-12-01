@@ -3,19 +3,22 @@
 <!--
 ========================================
 INSTRUMENT METADATA
-========================================
 Artist: Dan Gorelick
 Date: Nov 30, 2025
 Instrument: Camera MiMu Gloves (Advanced)
-Description: Advanced single-hand gesture instrument.
+Description: Advanced dual-hand gesture instrument.
+             RIGHT HAND:
              - Vertical (Y): Pitch
              - Horizontal (X): Volume
              - Hand Roll: Filter Cutoff (Timbre)
              - Point Gesture: LOCK Pitch (allows expression without changing note)
              - Open Hand: Play / Unlock
              - Fist: Stop
+             
+             LEFT HAND:
+             - Vertical (Y): Reverb Wetness
 
-Tags: #camera #theremin #advanced #filter
+Tags: #camera #theremin #advanced #filter #reverb
 ========================================
 -->
 
@@ -263,15 +266,17 @@ Tags: #camera #theremin #advanced #filter
         <div id="start-wrapper">
             <button id="start-button">Start Advanced Camera</button>
             <div id="start-text">
-                <p>Advanced Single-Hand Instrument</p>
+                <p>Advanced Dual-Hand Instrument</p>
                 <br>
+                <p><strong>RIGHT HAND:</strong></p>
                 <p>🖐️ <strong>OPEN:</strong> Play / Unlock Pitch</p>
-                <p>☝️ <strong>POINT:</strong> LOCK Pitch (Move freely!)</p>
+                <p>☝️ <strong>POINT:</strong> LOCK Pitch</p>
                 <p>✊ <strong>FIST:</strong> Stop Sound</p>
+                <p>↕️ <strong>Vertical:</strong> Pitch | ↔️ <strong>Horizontal:</strong> Volume</p>
+                <p>🔄 <strong>Rotate Wrist:</strong> Filter</p>
                 <br>
-                <p>↕️ <strong>Vertical:</strong> Pitch</p>
-                <p>↔️ <strong>Horizontal:</strong> Volume</p>
-                <p>🔄 <strong>Rotate Wrist:</strong> Filter (Bright/Dull)</p>
+                <p><strong>LEFT HAND:</strong></p>
+                <p>↕️ <strong>Vertical:</strong> Reverb Amount</p>
             </div>
         </div>
 
@@ -295,10 +300,8 @@ Tags: #camera #theremin #advanced #filter
         </div>
 
         <div id="instructions">
-            <span class="key-instruction">🖐️ Open: Play</span>
-            <span class="key-instruction">☝️ Point: Lock</span>
-            <span class="key-instruction">✊ Fist: Stop</span>
-            <span class="key-instruction">🔄 Rotate: Filter</span>
+            <span class="key-instruction">Right: Pitch/Vol/Filter</span>
+            <span class="key-instruction">Left: Reverb</span>
         </div>
 
         <!-- Loading Overlay -->
@@ -394,7 +397,38 @@ Tags: #camera #theremin #advanced #filter
         }
 
         function handleGesture(e) {
-            const { x, y, gesture, roll } = e.detail;
+            const { x, y, gesture, roll, hand } = e.detail;
+
+            // =================================================
+            // LEFT HAND: EFFECTS (Reverb)
+            // =================================================
+            if (hand === 'left') {
+                // Map Y (0-1) to Reverb Wet (0-1)
+                // Inverted Y so moving hand UP increases effect
+                const reverbAmount = Math.max(0, Math.min(1, 1 - y));
+
+                if (theremin && theremin.setReverbWet) {
+                    theremin.setReverbWet(reverbAmount);
+                }
+
+                // Update UI for Reverb
+                let reverbDisplay = document.getElementById('reverb-value');
+                if (!reverbDisplay) {
+                    const container = document.getElementById('status-display');
+                    const item = document.createElement('div');
+                    item.className = 'status-item';
+                    item.innerHTML = '<div class="status-label">REVERB</div><div class="status-value" id="reverb-value">--</div>';
+                    container.appendChild(item);
+                    reverbDisplay = document.getElementById('reverb-value');
+                }
+                reverbDisplay.textContent = Math.round(reverbAmount * 100) + '%';
+
+                return; // Done with Left Hand
+            }
+
+            // =================================================
+            // RIGHT HAND: PITCH / VOLUME / FILTER
+            // =================================================
 
             // 1. Handle Play/Stop based on Gesture
             if (gesture === 'fist') {

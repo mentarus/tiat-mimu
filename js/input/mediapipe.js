@@ -86,7 +86,7 @@ class MediaPipeInput {
             });
 
             this.hands.setOptions({
-                maxNumHands: 1,              // Track one hand
+                maxNumHands: 2,              // Track two hands
                 modelComplexity: 1,
                 minDetectionConfidence: 0.5,
                 minTrackingConfidence: 0.5
@@ -182,9 +182,13 @@ class MediaPipeInput {
         }
 
         // Process hand landmarks
-        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            const hand = results.multiHandLandmarks[0];
-            this.processHand(hand);
+        if (results.multiHandLandmarks && results.multiHandedness) {
+            for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+                const landmarks = results.multiHandLandmarks[i];
+                const handedness = results.multiHandedness[i];
+                const label = handedness.label; // 'Left' or 'Right'
+                this.processHand(landmarks, label);
+            }
         }
     }
 
@@ -277,7 +281,7 @@ class MediaPipeInput {
     /**
      * Process hand landmarks and detect line crossings
      */
-    processHand(hand) {
+    processHand(hand, label) {
         this.config.fingerTips.forEach(tipIndex => {
             const tip = hand[tipIndex];
 
@@ -293,7 +297,7 @@ class MediaPipeInput {
 
             // Theremin mode (continuous tracking)
             if (this.config.triggerMode === 'theremin') {
-                this.processThereminHand(hand);
+                this.processThereminHand(hand, label);
                 return;
             }
 
@@ -366,10 +370,7 @@ class MediaPipeInput {
     /**
      * Process hand for Theremin mode (continuous)
      */
-    /**
-     * Process hand for Theremin mode (continuous)
-     */
-    processThereminHand(hand) {
+    processThereminHand(hand, label = 'Right') {
         // Use Index finger (8) for position
         const indexTip = hand[8];
         if (!indexTip) return;
@@ -421,7 +422,7 @@ class MediaPipeInput {
         const screenX = flippedX * window.innerWidth;
         const screenY = indexTip.y * window.innerHeight;
 
-        this.drawThereminVisuals(screenX, screenY, gestureType, roll, angle);
+        this.drawThereminVisuals(screenX, screenY, gestureType, roll, angle, label);
 
         // Emit continuous event
         this.manager.emitMusicalEvent('gesture', {
@@ -429,14 +430,14 @@ class MediaPipeInput {
             y: indexTip.y,
             gesture: gestureType,
             roll: roll,
-            hand: 'right'
+            hand: label.toLowerCase()
         });
     }
 
     /**
      * Draw visuals for Theremin mode
      */
-    drawThereminVisuals(x, y, gesture, roll, angle) {
+    drawThereminVisuals(x, y, gesture, roll, angle, label) {
         const ctx = this.canvasCtx;
 
         // Color based on gesture
@@ -473,7 +474,7 @@ class MediaPipeInput {
         // Draw label
         ctx.fillStyle = 'white';
         ctx.font = '12px monospace';
-        ctx.fillText(gesture.toUpperCase(), x + 25, y + 5);
+        ctx.fillText(`${label} ${gesture.toUpperCase()}`, x + 25, y + 5);
 
         // Draw Roll Bar
         ctx.fillStyle = '#333';
@@ -556,4 +557,3 @@ class MediaPipeInput {
 
 // Make available globally
 window.MediaPipeInput = MediaPipeInput;
-
