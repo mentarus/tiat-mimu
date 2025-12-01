@@ -159,9 +159,21 @@ class ToneEngine {
      * @returns {object} Theremin controller
      */
     createTheremin() {
+        // Create Effects
+        const reverb = new Tone.Reverb({
+            decay: 4,
+            wet: 0.5
+        }).toDestination();
+
+        const filter = new Tone.Filter({
+            type: "lowpass",
+            frequency: 2000,
+            Q: 1
+        }).connect(reverb);
+
         const theremin = new Tone.Synth({
             oscillator: {
-                type: 'sine'
+                type: 'sine' // 'fatsawtooth' is also nice for theremin
             },
             envelope: {
                 attack: 0.01,
@@ -169,7 +181,7 @@ class ToneEngine {
                 sustain: 1,
                 release: 0.5
             }
-        }).toDestination();
+        }).connect(filter);
 
         return {
             start: (freq = 440) => {
@@ -179,10 +191,24 @@ class ToneEngine {
                 theremin.frequency.rampTo(freq, 0.05);
             },
             setVolume: (vol) => {
+                // Map 0-1 to Decibels (-60 to 0)
                 theremin.volume.rampTo(Tone.gainToDb(vol), 0.05);
+            },
+            setFilterFrequency: (freq) => {
+                // Map 0-1 input to frequency range (e.g., 200 - 5000Hz) if passed as normalized, 
+                // or expect raw frequency. Let's expect raw frequency.
+                filter.frequency.rampTo(freq, 0.1);
+            },
+            setReverbWet: (amount) => {
+                reverb.wet.rampTo(amount, 0.1);
             },
             stop: () => {
                 theremin.triggerRelease();
+            },
+            dispose: () => {
+                theremin.dispose();
+                filter.dispose();
+                reverb.dispose();
             }
         };
     }

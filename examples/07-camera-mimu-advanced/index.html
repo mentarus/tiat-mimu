@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+========================================
+INSTRUMENT METADATA
+========================================
+Artist: Dan Gorelick
+Date: Nov 30, 2025
+Instrument: Camera MiMu Gloves (Advanced)
+Description: Advanced single-hand gesture instrument.
+             - Vertical (Y): Pitch
+             - Horizontal (X): Volume
+             - Hand Roll: Filter Cutoff (Timbre)
+             - Point Gesture: LOCK Pitch (allows expression without changing note)
+             - Open Hand: Play / Unlock
+             - Fist: Stop
+
+Tags: #camera #theremin #advanced #filter
+========================================
+-->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera MiMu Gloves (Advanced)</title>
+
+    <!-- Load only visual feedback CSS -->
+    <link rel="stylesheet" href="../../css/visual-feedback.css">
+
+    <style>
+        /* Base styles */
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: #000;
+            color: #eee;
+            font-size: 16px;
+            overflow: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        p {
+            padding: 0;
+            margin: 0;
+        }
+
+        #wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #222 0%, #000 100%);
+        }
+
+        /* Start screen */
+        #start-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        #start-wrapper.hidden {
+            display: none;
+        }
+
+        #start-button {
+            font-size: 1.5rem;
+            padding: 1rem 2rem;
+            background-color: #00bcd4;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(0, 188, 212, 0.5);
+        }
+
+        #start-button:hover {
+            background-color: #00acc1;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 188, 212, 0.8);
+        }
+
+        #start-text {
+            text-align: center;
+            max-width: 600px;
+            margin: 2rem 0;
+            line-height: 1.6;
+            color: #aaa;
+        }
+
+        /* Top bar */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .back-button {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 8px 20px;
+            text-decoration: none;
+            pointer-events: auto;
+            transition: all 0.2s;
+            backdrop-filter: blur(5px);
+        }
+
+        .back-button:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .title {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Status Display */
+        #status-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            width: 60%;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .status-label {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+        }
+
+        .status-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Lock Indicator */
+        #lock-indicator {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            color: #ffff00;
+            border: 2px solid #ffff00;
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: none;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+            z-index: 900;
+        }
+
+        /* Instructions */
+        #instructions {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .key-instruction {
+            display: inline-block;
+            margin: 0 15px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        /* Loading Overlay */
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        #loading-overlay.hidden {
+            display: none;
+        }
+
+        /* Debug Log */
+        #debug-log {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 300px;
+            max-height: 200px;
+            overflow: auto;
+            background: rgba(0, 0, 0, 0.8);
+            color: #f00;
+            font-family: monospace;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 2000;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="wrapper">
+        <div id="start-wrapper">
+            <button id="start-button">Start Advanced Camera</button>
+            <div id="start-text">
+                <p>Advanced Single-Hand Instrument</p>
+                <br>
+                <p>🖐️ <strong>OPEN:</strong> Play / Unlock Pitch</p>
+                <p>☝️ <strong>POINT:</strong> LOCK Pitch (Move freely!)</p>
+                <p>✊ <strong>FIST:</strong> Stop Sound</p>
+                <br>
+                <p>↕️ <strong>Vertical:</strong> Pitch</p>
+                <p>↔️ <strong>Horizontal:</strong> Volume</p>
+                <p>🔄 <strong>Rotate Wrist:</strong> Filter (Bright/Dull)</p>
+            </div>
+        </div>
+
+        <div class="top-bar">
+            <a href="../../index.html" class="back-button">← Back</a>
+            <div class="title">Camera MiMu Gloves (Advanced)</div>
+            <div style="width: 80px"></div>
+        </div>
+
+        <div id="lock-indicator">🔒 PITCH LOCKED</div>
+
+        <div id="status-display">
+            <div class="status-item">
+                <div class="status-label">PITCH</div>
+                <div class="status-value" id="pitch-value">--</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">FILTER</div>
+                <div class="status-value" id="filter-value">--</div>
+            </div>
+        </div>
+
+        <div id="instructions">
+            <span class="key-instruction">🖐️ Open: Play</span>
+            <span class="key-instruction">☝️ Point: Lock</span>
+            <span class="key-instruction">✊ Fist: Stop</span>
+            <span class="key-instruction">🔄 Rotate: Filter</span>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="hidden">
+            <div style="font-size: 2rem; margin-bottom: 1rem">⏳</div>
+            <div style="font-size: 1.2rem">Starting Camera...</div>
+            <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 0.5rem">Please allow camera access</div>
+        </div>
+
+        <!-- Debug Log -->
+        <div id="debug-log"></div>
+    </div>
+
+    <!-- External libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <!-- Sandbox modules -->
+    <script src="../../js/utils/math.js"></script>
+    <script src="../../js/audio/tone-engine.js"></script>
+    <script src="../../js/audio/audio-output-manager.js"></script>
+    <script src="../../js/visuals/visual-manager.js"></script>
+    <script src="../../js/input/input-manager.js"></script>
+    <script src="../../js/input/mediapipe.js"></script>
+
+    <script>
+        // ========================================
+        // EXAMPLE 7: ADVANCED CAMERA MIMU
+        // ========================================
+
+        let outputManager, inputManager, visualManager;
+        let initialized = false;
+        let theremin = null;
+        let isPlaying = false;
+
+        // State
+        let isPitchLocked = false;
+        let lockedFreq = 440;
+
+        const mediaPipeConfig = {
+            triggerMode: 'theremin',
+            showVideo: true,
+            showLine: false,
+            showFingerDots: false
+        };
+
+        function logError(msg) {
+            const log = document.getElementById('debug-log');
+            log.style.display = 'block';
+            log.innerHTML += `<div>${msg}</div>`;
+            console.error(msg);
+        }
+
+        async function init() {
+            if (initialized) return;
+            initialized = true;
+
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                alert('Camera requires HTTPS or Localhost!');
+                logError('❌ Not a secure context. Camera blocked.');
+                return;
+            }
+
+            document.getElementById('start-wrapper').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+
+            try {
+                outputManager = new AudioOutputManager();
+                await outputManager.init();
+
+                if (!outputManager.outputs.tonejs) {
+                    throw new Error('Tone.js engine not initialized');
+                }
+                theremin = outputManager.outputs.tonejs.createTheremin();
+
+                inputManager = new InputManager();
+                visualManager = new VisualManager(document.getElementById('wrapper'));
+
+                inputManager.addEventListener('gesture', handleGesture);
+
+                logError('Requesting camera...');
+                await inputManager.enableInput('mediapipe', mediaPipeConfig);
+
+                document.getElementById('loading-overlay').classList.add('hidden');
+                console.log('✅ Ready!');
+
+            } catch (error) {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                alert(`Error: ${error.message}`);
+                logError(`❌ Error: ${error.message}`);
+            }
+        }
+
+        function handleGesture(e) {
+            const { x, y, gesture, roll } = e.detail;
+
+            // 1. Handle Play/Stop based on Gesture
+            if (gesture === 'fist') {
+                if (isPlaying) {
+                    theremin.stop();
+                    isPlaying = false;
+                    document.getElementById('status-display').style.opacity = 0.3;
+                    document.getElementById('lock-indicator').style.display = 'none';
+                }
+                return;
+            }
+
+            // 2. Handle Pitch Locking
+            if (gesture === 'point') {
+                if (!isPitchLocked) {
+                    isPitchLocked = true;
+                    document.getElementById('lock-indicator').style.display = 'block';
+                    // Keep current frequency
+                }
+            } else if (gesture === 'open') {
+                if (isPitchLocked) {
+                    isPitchLocked = false;
+                    document.getElementById('lock-indicator').style.display = 'none';
+                }
+            }
+
+            // 3. Calculate Parameters
+
+            // Pitch (Y)
+            const minFreq = 65;
+            const maxFreq = 1046;
+            let freq = lockedFreq;
+
+            if (!isPitchLocked) {
+                const normalizedY = 1 - y;
+                freq = minFreq * Math.pow(maxFreq / minFreq, normalizedY);
+                lockedFreq = freq; // Update locked freq while unlocked
+            }
+
+            // Volume (X)
+            const vol = Math.max(0, Math.min(1, x));
+
+            // Filter (Roll)
+            // Roll comes in as 0-1 (roughly). 
+            // 0.5 is upright. 0 is left, 1 is right.
+            // Let's map 0-1 to 200Hz - 5000Hz
+            const minFilter = 200;
+            const maxFilter = 8000;
+            // Use exponential mapping for filter too
+            const filterFreq = minFilter * Math.pow(maxFilter / minFilter, roll);
+
+            // 4. Update UI
+            document.getElementById('pitch-value').textContent = Math.round(freq) + ' Hz';
+            document.getElementById('filter-value').textContent = Math.round(filterFreq) + ' Hz';
+
+            // 5. Control Synth
+            if (!isPlaying && (gesture === 'open' || gesture === 'point')) {
+                theremin.start(freq);
+                isPlaying = true;
+                document.getElementById('status-display').style.opacity = 1;
+            }
+
+            if (isPlaying) {
+                theremin.setFrequency(freq);
+                theremin.setVolume(vol);
+                theremin.setFilterFrequency(filterFreq);
+
+                // Optional: Visualize ripple
+                if (Math.random() > 0.9) {
+                    visualManager.createRipple(x * window.innerWidth, y * window.innerHeight);
+                }
+            }
+        }
+
+        document.getElementById('start-button').addEventListener('click', init);
+
+    </script>
+</body>
+
+</html>

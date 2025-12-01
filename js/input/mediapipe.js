@@ -366,6 +366,9 @@ class MediaPipeInput {
     /**
      * Process hand for Theremin mode (continuous)
      */
+    /**
+     * Process hand for Theremin mode (continuous)
+     */
     processThereminHand(hand) {
         // Use Index finger (8) for position
         const indexTip = hand[8];
@@ -374,60 +377,109 @@ class MediaPipeInput {
         // FLIP X axis
         const flippedX = 1 - indexTip.x;
 
-        // Check if hand is open or closed (simple heuristic)
-        // Check distance of fingertips to wrist (0)
+        // 1. Detect Gesture Type
+        // Calculate distances of fingertips to wrist
         const wrist = hand[0];
         const tips = [8, 12, 16, 20]; // Index, Middle, Ring, Pinky
-
-        let totalDist = 0;
-        tips.forEach(t => {
+        const dists = tips.map(t => {
             const tip = hand[t];
-            const d = Math.sqrt(Math.pow(tip.x - wrist.x, 2) + Math.pow(tip.y - wrist.y, 2));
-            totalDist += d;
+            return Math.sqrt(Math.pow(tip.x - wrist.x, 2) + Math.pow(tip.y - wrist.y, 2));
         });
 
-        const avgDist = totalDist / tips.length;
-        // Threshold found experimentally - usually > 0.2 is open, < 0.15 is closed
-        const isOpen = avgDist > 0.2;
+        // Thresholds (normalized coords)
+        const EXTENDED_THRESHOLD = 0.2;
+        const CURLED_THRESHOLD = 0.15;
+
+        const indexExtended = dists[0] > EXTENDED_THRESHOLD;
+        const othersCurled = dists[1] < CURLED_THRESHOLD && dists[2] < CURLED_THRESHOLD && dists[3] < CURLED_THRESHOLD;
+        const allExtended = dists.every(d => d > EXTENDED_THRESHOLD);
+        const allCurled = dists.every(d => d < CURLED_THRESHOLD);
+
+        let gestureType = 'unknown';
+        if (allCurled) gestureType = 'fist';
+        else if (indexExtended && othersCurled) gestureType = 'point';
+        else if (allExtended) gestureType = 'open';
+
+        // 2. Calculate Hand Roll (Rotation)
+        // Angle between Wrist (0) and Middle Finger MCP (9)
+        const middleMCP = hand[9];
+
+        // Use negated dx because of mirroring (flipped X)
+        const dx = -(middleMCP.x - wrist.x);
+        const dy = middleMCP.y - wrist.y;
+
+        const angle = Math.atan2(dy, dx);
+
+        // Map angle to roll (0-1)
+        // Upright (-PI/2) should be around 0.75 (High Freq)
+        // Real CW -> Mirror CCW -> Angle decreases -> Roll decreases
+        // Formula: ((angle + PI) / 2PI + 0.5) % 1
+        let roll = ((angle + Math.PI) / (2 * Math.PI) + 0.5);
+        if (roll > 1) roll -= 1;
 
         // Draw visual feedback
         const screenX = flippedX * window.innerWidth;
         const screenY = indexTip.y * window.innerHeight;
 
-        this.drawThereminVisuals(screenX, screenY, isOpen);
+        this.drawThereminVisuals(screenX, screenY, gestureType, roll, angle);
 
         // Emit continuous event
         this.manager.emitMusicalEvent('gesture', {
             x: flippedX,
             y: indexTip.y,
-            isOpen: isOpen,
-            hand: 'right' // Assuming one hand for now
+            gesture: gestureType,
+            roll: roll,
+            hand: 'right'
         });
     }
 
     /**
      * Draw visuals for Theremin mode
      */
-    drawThereminVisuals(x, y, isOpen) {
+    drawThereminVisuals(x, y, gesture, roll, angle) {
         const ctx = this.canvasCtx;
 
-        // Draw cursor
-        ctx.beginPath();
-        ctx.arc(x, y, isOpen ? 15 : 10, 0, 2 * Math.PI);
-        ctx.fillStyle = isOpen ? '#00ffff' : '#ff00ff';
-        ctx.fill();
+        // Color based on gesture
+        let color = '#ffffff';
+        if (gesture === 'open') color = '#00ffff';      // Cyan
+        if (gesture === 'fist') color = '#ff0000';      // Red
+        if (gesture === 'point') color = '#ffff00';     // Yellow
 
-        // Draw ring
+        // Draw cursor
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Rotate to match hand angle
+        // Arrow points UP by default (0, -20)
+        // We want it to align with the hand vector
+        ctx.rotate(angle + Math.PI / 2);
+
+        // Draw Triangle/Arrow
         ctx.beginPath();
-        ctx.arc(x, y, isOpen ? 20 : 15, 0, 2 * Math.PI);
-        ctx.strokeStyle = isOpen ? 'rgba(0, 255, 255, 0.5)' : 'rgba(255, 0, 255, 0.5)';
+        ctx.moveTo(0, -20);
+        ctx.lineTo(15, 15);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-15, 15);
+        ctx.closePath();
+
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'white';
         ctx.lineWidth = 2;
         ctx.stroke();
+
+        ctx.restore();
 
         // Draw label
         ctx.fillStyle = 'white';
         ctx.font = '12px monospace';
-        ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', x + 25, y + 5);
+        ctx.fillText(gesture.toUpperCase(), x + 25, y + 5);
+
+        // Draw Roll Bar
+        ctx.fillStyle = '#333';
+        ctx.fillRect(x - 25, y + 30, 50, 5);
+        ctx.fillStyle = color;
+        ctx.fillRect(x - 25, y + 30, 50 * roll, 5);
     }
 
     /**
